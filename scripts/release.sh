@@ -12,7 +12,7 @@ git archive --format=tar.gz --prefix=VisualDeathChat/ -o "$D/VisualDeathChat-Lin
 (cd "$D" && sha256sum VisualDeathChat-Linux.tar.gz > SHA256SUMS.txt)
 git tag "v$V"
 git push -q origin HEAD "v$V"
-gh release create "v$V" --title "Visual Death Mail $V" --notes-file "$NOTIZEN" "$D/VisualDeathChat-Linux.tar.gz" "$D/SHA256SUMS.txt"
+gh release create "v$V" --title "Visual Death Chat $V" --notes-file "$NOTIZEN" "$D/VisualDeathChat-Linux.tar.gz" "$D/SHA256SUMS.txt"
 
 # Versionsliste auf vd-downloads aktualisieren (die Programme lesen sie statt der GitHub-API)
 sh "$HOME/Dev/visual-death/tools/versionen-veroeffentlichen.sh" || echo "Hinweis: Versionsliste nicht aktualisiert (sh ~/Dev/visual-death/tools/versionen-veroeffentlichen.sh nachholen)" >&2
