@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Visual Death Chat
+GenericName=WhatsApp-Client
+Comment=WhatsApp in einem eigenen Fenster: Tray mit Zähler, Benachrichtigungen, Chat per Aufruf öffnen
+Exec=python3 -m vdchat %U
+Icon=visual-death-chat
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+MimeType=x-scheme-handler/whatsapp;
+StartupWMClass=visual-death-chat
