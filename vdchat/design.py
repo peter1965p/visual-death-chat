@@ -37,6 +37,17 @@ SKRIPT_STIL = """
     if (s < 0.25 && l >= 0.04 && l < 0.30) return l < 0.095 ? F.grund : l < 0.115 ? F.seite : l < 0.17 ? F.karte : l < 0.23 ? F.hover : F.rand;
     return null;
   };
+  // Namen der Variablen: aus computedStyleMap (auch bei Stilen von fremden Servern) und aus den lesbaren Stylesheets.
+  // getComputedStyle zählt sie in der Qt-Engine (Chrome 140) nicht auf.
+  const namen = (el) => {
+    const n = new Set();
+    try { for (const [k] of el.computedStyleMap()) if (k.startsWith('--')) n.add(k); } catch (e) {}
+    const lauf = (regeln) => { for (const r of regeln) {
+      if (r.style) for (let i = 0; i < r.style.length; i++) if (r.style[i].startsWith('--')) n.add(r.style[i]);
+      if (r.cssRules) lauf(r.cssRules); } };
+    for (const bogen of document.styleSheets) { try { if (bogen.ownerNode !== stil) lauf(bogen.cssRules); } catch (e) {} }
+    return n;
+  };
   let stil = null, zuletzt = null;
   const rechnen = () => {
     if (!document.head || !document.body) return;
@@ -45,8 +56,7 @@ SKRIPT_STIL = """
     const neu = {};
     for (const el of [document.documentElement, document.body]) {
       const cs = getComputedStyle(el);
-      for (let i = 0; i < cs.length; i++) {
-        const name = cs[i]; if (!name.startsWith('--')) continue;
+      for (const name of namen(el)) {
         const c = lesen(cs.getPropertyValue(name).trim()); if (!c) continue;
         const z = ziel(c); if (!z) continue;
         const t = lesen(z), rgb = t.r + ', ' + t.g + ', ' + t.b;
