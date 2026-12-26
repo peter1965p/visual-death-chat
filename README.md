@@ -6,12 +6,12 @@ Mit WhatsApp/Meta hat das Projekt nichts zu tun.
 
 ## Was es kann
 
-- Eigenes Profil (Anmeldung bleibt), Dunkel-Modus, Farben Blau/Orange
+- Eigenes Profil (Anmeldung bleibt), Dunkel-Modus, Farben wie im Cockpit (dunkelgrau, Orange, Blau)
 - Tray-Symbol mit orangefarbenem Zähler der ungelesenen Chats, Schließen schickt ins Tray (abschaltbar)
 - Desktop-Benachrichtigungen; Klick darauf holt das Fenster nach vorn
 - Chat von außen öffnen: `visual-death-chat --chat "+49 170 1234567" --text "Hallo"`, `whatsapp://send?phone=…`, `https://wa.me/…` – nur Telefonnummern werden angenommen, nie beliebige Adressen
 - Läuft nur einmal: ein zweiter Start (oder Aufruf) holt das laufende Fenster nach vorn
-- Selbst-Update über GitHub-Releases (Prüfsumme geprüft), ohne GitHub-API
+- Selbst-Update über GitHub-Releases (Prüfsumme geprüft), ohne GitHub-API; im Tray-Menü „Nach Updates suchen“
 
 ## Start
 

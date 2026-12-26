@@ -58,9 +58,11 @@ class Fenster(unittest.TestCase):
         self.assertFalse(a.isNull())
         self.assertNotEqual(a.pixel(54, 54), b.pixel(54, 54))      # rechts unten sitzt der orangefarbene Kreis
 
-    def test_design_hat_blau_und_orange_und_dunkelmodus(self):
+    def test_design_hat_cockpit_farben_und_dunkelmodus(self):
         self.assertIn(design.BLAU, design.CSS)
         self.assertIn(design.ORANGE, design.CSS)
+        for farbe in (design.GRUND, design.KARTE, design.ORANGE, design.EIGEN):
+            self.assertIn(farbe, design.SKRIPT_STIL)
         self.assertIn("theme", design.SKRIPT_VORHER)
         self.assertIn("dark", design.SKRIPT_VORHER)
 

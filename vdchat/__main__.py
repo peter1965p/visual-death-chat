@@ -62,7 +62,8 @@ def main() -> int:
     server.newConnection.connect(empfangen)
     if chat:
         QTimer.singleShot(0, lambda: fenster.chat_oeffnen(chat["nummer"], chat["text"]))
-    QTimer.singleShot(8000, lambda: update_ui.suchen(fenster))
+    if fenster.einst.value("update_pruefen", "1") == "1":
+        QTimer.singleShot(8000, lambda: update_ui.suchen(fenster))
     code = app.exec()
     fenster.aufraeumen()
     if getattr(fenster, "neustart", False):

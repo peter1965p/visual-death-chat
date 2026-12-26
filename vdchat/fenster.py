@@ -8,7 +8,7 @@ from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEnginePage, QWe
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMenu, QSystemTrayIcon
 
-from . import VERSION, design
+from . import VERSION, design, update_ui
 
 ASSETS = Path(__file__).parent / "assets"
 START = "https://web.whatsapp.com/"
@@ -41,14 +41,14 @@ def symbol(zaehler: int = 0, groesse: int = 64) -> QIcon:
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
         d = groesse * 0.52
         kreis = QRectF(groesse - d, groesse - d, d, d)
-        p.setPen(QColor("#14161c"))
+        p.setPen(QColor(design.GRUND))
         p.setBrush(QColor(design.ORANGE))
         p.drawEllipse(kreis)
         f = QFont()
         f.setBold(True)
         f.setPixelSize(int(d * (0.62 if zaehler < 100 else 0.46)))
         p.setFont(f)
-        p.setPen(QColor("#14161c"))
+        p.setPen(QColor(design.GRUND))
         p.drawText(kreis, Qt.AlignmentFlag.AlignCenter, str(zaehler) if zaehler < 100 else "99+")
         p.end()
     return QIcon(bild)
@@ -143,6 +143,12 @@ class Fenster(QMainWindow):
         self.im_tray.toggled.connect(lambda an: self.einst.setValue("im_tray", "1" if an else "0"))
         menue.addAction(self.im_tray)
         menue.addSeparator()
+        suche = menue.addAction("Nach Updates suchen")
+        suche.triggered.connect(lambda _=False: (self.zeigen(), update_ui.suchen(self, laut=True)))
+        auto = QAction("Beim Start nach Updates suchen", menue, checkable=True)
+        auto.setChecked(self.einst.value("update_pruefen", "1") == "1")
+        auto.toggled.connect(lambda an: self.einst.setValue("update_pruefen", "1" if an else "0"))
+        menue.addAction(auto)
         ende = menue.addAction(f"Beenden (Version {VERSION})")
         ende.triggered.connect(self.richtig_beenden)
         self.tray.setContextMenu(menue)

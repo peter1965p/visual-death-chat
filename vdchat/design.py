@@ -1,34 +1,76 @@
-"""Aussehen: WhatsApp Web dunkel, in Blau und Orange der Visual-Death-Familie. Alles per CSS-Variablen, damit nichts vom Aufbau der Seite abhängt."""
+"""Aussehen: WhatsApp Web dunkel in den Farben vom Cockpit (dunkelgrau, Orange, Blau).
+WhatsApp benennt seine CSS-Variablen oft um; darum rechnet das Skript jede Farbvariable nach ihrem WERT um:
+dunkle Grautöne → Cockpit-Flächen, WhatsApp-Grün → Orange (hell) bzw. Dunkelblau (eigene Nachrichten). Kein Aufbau der Seite nötig."""
 import json
 
-BLAU, ORANGE, DUNKEL, FLAECHE = "#2f7df6", "#ff9a2e", "#14161c", "#1b1e26"
+GRUND, SEITE, KARTE, HOVER, RAND = "#1a1c22", "#1c1e24", "#252833", "#2c303b", "#383b47"
+ORANGE, BLAU, EIGEN = "#f5a623", "#5aa0e6", "#25364f"
 
 CSS = f"""
-:root, body, .dark, .wa-web-dark {{
-  --accent: {BLAU}; --primary: {BLAU}; --teal: {BLAU}; --teal-lighter: {BLAU};
-  --unread-marker-background: {ORANGE}; --unread-count: {ORANGE}; --butterbar-unread-background: {ORANGE};
-  --outgoing-background: #1d3d73; --outgoing-background-deeper: #19346a;
-  --WDS-content-action-emphasized: {BLAU}; --WDS-surface-highlight: {BLAU};
-  --app-background: {DUNKEL}; --app-background-deeper: {DUNKEL};
-  --panel-background: {FLAECHE}; --panel-header-background: {FLAECHE};
-  --conversation-panel-background: {DUNKEL}; --startup-background: {DUNKEL};
-}}
-span[data-icon="unread-count"], [aria-label*="ungelesen" i] > span:last-child {{ background-color: {ORANGE} !important; color: #14161c !important; }}
-::-webkit-scrollbar-thumb {{ background-color: #2f3340 !important; border-radius: 6px; }}
+::-webkit-scrollbar-thumb {{ background-color: {RAND} !important; border-radius: 6px; }}
+a[href^="http"], a[href^="http"] * {{ color: {BLAU} !important; }}
+span[data-icon="unread-count"], [aria-label*="ungelesen" i] > span:last-child {{ background-color: {ORANGE} !important; color: {GRUND} !important; }}
 """
 
 # Läuft vor dem Laden der Seite: Dunkel-Modus einschalten (WhatsApp liest ihn beim Start aus dem lokalen Speicher) und das CSS einhängen.
 SKRIPT_VORHER = "try { localStorage.setItem('theme', '\"dark\"'); } catch (e) {}"
-SKRIPT_STIL = f"""
-(function() {{
-  const einhaengen = () => {{
-    if (document.getElementById('vd-stil') || !document.head) return;
-    const s = document.createElement('style'); s.id = 'vd-stil'; s.textContent = {json.dumps(CSS)};
-    document.head.appendChild(s);
-  }};
-  einhaengen(); document.addEventListener('DOMContentLoaded', einhaengen);
-}})();
-"""
+SKRIPT_STIL = """
+(function() {
+  const CSS = %(css)s, F = %(f)s;
+  // liest #rgb, #rrggbb(aa), rgb(a)() und das nackte "r, g, b"; sonst null
+  const lesen = (v) => {
+    let m = v.match(/^#([0-9a-f]{3,8})$/i);
+    if (m) {
+      let h = m[1]; if (h.length < 6) h = [...h].map(c => c + c).join('');
+      return {r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16), a: h.length === 8 ? parseInt(h.slice(6,8),16)/255 : 1, nackt: false};
+    }
+    m = v.match(/^(rgba?\\()?\\s*(\\d+)[, ]+(\\d+)[, ]+(\\d+)\\s*(?:[,\\/]\\s*([\\d.]+)(%%)?)?\\s*\\)?$/i);
+    if (!m) return null;
+    return {r: +m[2], g: +m[3], b: +m[4], a: m[5] === undefined ? 1 : (m[6] ? m[5]/100 : +m[5]), nackt: !m[1]};
+  };
+  const ziel = (c) => {
+    const max = Math.max(c.r,c.g,c.b)/255, min = Math.min(c.r,c.g,c.b)/255, l = (max+min)/2, d = max-min;
+    const s = d === 0 ? 0 : d/(1 - Math.abs(2*l - 1));
+    let h = 0;
+    if (d) { const r=c.r/255, g=c.g/255, b=c.b/255; h = max===r ? ((g-b)/d)%%6 : max===g ? (b-r)/d+2 : (r-g)/d+4; h = (h*60+360)%%360; }
+    if (h >= 90 && h <= 185 && s > 0.3 && l > 0.08) return l > 0.34 ? F.orange : F.eigen;
+    if (s < 0.25 && l >= 0.04 && l < 0.30) return l < 0.095 ? F.grund : l < 0.115 ? F.seite : l < 0.17 ? F.karte : l < 0.23 ? F.hover : F.rand;
+    return null;
+  };
+  let stil = null, zuletzt = null;
+  const rechnen = () => {
+    if (!document.head || !document.body) return;
+    if (!stil || !stil.isConnected) { stil = document.createElement('style'); stil.id = 'vd-stil'; document.head.appendChild(stil); zuletzt = null; }
+    stil.disabled = true;                      // Originalwerte lesen, nicht die eigenen
+    const neu = {};
+    for (const el of [document.documentElement, document.body]) {
+      const cs = getComputedStyle(el);
+      for (let i = 0; i < cs.length; i++) {
+        const name = cs[i]; if (!name.startsWith('--')) continue;
+        const c = lesen(cs.getPropertyValue(name).trim()); if (!c) continue;
+        const z = ziel(c); if (!z) continue;
+        const t = lesen(z), rgb = t.r + ', ' + t.g + ', ' + t.b;
+        neu[name] = c.nackt ? rgb : c.a < 1 ? 'rgba(' + rgb + ', ' + c.a + ')' : z;
+      }
+    }
+    const regel = Object.entries(neu).map(([n, w]) => n + ':' + w + ' !important;').join('');
+    const text = 'html, body, .dark, .wa-web-dark {' + regel + '}' + CSS;
+    if (text !== zuletzt) { stil.textContent = text; zuletzt = text; }
+    stil.disabled = false;
+  };
+  let warten = 0;
+  const bald = () => { if (!warten) warten = setTimeout(() => { warten = 0; rechnen(); }, 300); };
+  const los = () => {
+    rechnen();
+    new MutationObserver((m) => { if (m.some(x => x.target !== stil)) bald(); })
+      .observe(document.documentElement, {attributes: true, attributeFilter: ['class'], childList: true});
+    new MutationObserver((m) => { if (m.some(x => [...x.addedNodes].some(n => n !== stil))) bald(); }).observe(document.head, {childList: true});
+    for (const ms of [1500, 4000, 10000, 20000]) setTimeout(rechnen, ms);   // Stile werden nachgeladen
+    setInterval(rechnen, 60000);
+  };
+  document.body ? los() : document.addEventListener('DOMContentLoaded', los);
+})();
+""" % {"css": json.dumps(CSS), "f": json.dumps({"grund": GRUND, "seite": SEITE, "karte": KARTE, "hover": HOVER, "rand": RAND, "orange": ORANGE, "eigen": EIGEN})}
 
 # Chat öffnen: die Adresse, die WhatsApp Web selbst dafür vorsieht (Anmeldung und Verlauf bleiben, sie liegen im Profil)
 def chat_adresse(nummer: str, text: str = "") -> str:
